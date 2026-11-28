@@ -109,4 +109,4 @@ Examples: `http://localhost:8080/actuator/health`, `http://localhost:8088/actuat
 - Security & Roles: JWT authentication (8080) handles user access; default registrations assign the FARMER role, while ADMIN requires explicit database updates.
 - Groundwater Proxy: GROUNDWATER-SERVICE (8088) proxies live data from the National Water Data Portal CKAN API without storing synthetic fallback data.
 - Database & Config: Uses PostgreSQL (smart_agriculture) and requires explicit configuration for database credentials and a 32-byte JWT_SECRET.
-- Frontend State: Built with React + Vite (5173), currently functioning as an initial dashboard shell while API integrations for full CRUD operations are being completed.
+- Frontend State: Built with React, currently functioning as an initial dashboard shell while API integrations for full CRUD operations are being completed.
