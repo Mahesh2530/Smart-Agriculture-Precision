@@ -105,3 +105,8 @@ Examples: `http://localhost:8080/actuator/health`, `http://localhost:8088/actuat
 - Groundwater API integration is a live proxy, not a locally cached historical database. Availability, resource schema and data coverage depend on the government API.
 - Groundwater depth by itself is not enough to recommend a crop. A reliable recommendation needs crop water demand, soil, rainfall, season, irrigation availability and local agronomic guidance. Treat output as decision support, not a guaranteed recommendation.
 - This ZIP is a source-code integration package. Run it in your own environment and validate all services, credentials, API fields and authorization before deployment. It has not been certified as production-ready.
+- Microservices Architecture: Built with Java 17 / Spring Boot using Eureka Server (8761) for discovery and API Gateway (8000) as a central router.
+- Security & Roles: JWT authentication (8080) handles user access; default registrations assign the FARMER role, while ADMIN requires explicit database updates.
+- Groundwater Proxy: GROUNDWATER-SERVICE (8088) proxies live data from the National Water Data Portal CKAN API without storing synthetic fallback data.
+- Database & Config: Uses PostgreSQL (smart_agriculture) and requires explicit configuration for database credentials and a 32-byte JWT_SECRET.
+- Frontend State: Built with React + Vite (5173), currently functioning as an initial dashboard shell while API integrations for full CRUD operations are being completed.
