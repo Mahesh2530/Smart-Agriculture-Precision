@@ -2,7 +2,10 @@ package com.agriculture.authentication.controller;
 
 import com.agriculture.authentication.dto.LoginRequest;
 import com.agriculture.authentication.dto.RegisterRequest;
+import com.agriculture.authentication.dto.ForgotPasswordRequest;
+import com.agriculture.authentication.dto.ResetPasswordRequest;
 import com.agriculture.authentication.service.AuthService;
+import com.agriculture.authentication.service.PasswordResetService;
 
 import jakarta.validation.Valid;
 
@@ -17,9 +20,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/register")
@@ -42,5 +47,21 @@ public class AuthController {
         return ResponseEntity.ok(
                 Map.of("token", token)
         );
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, String>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(Map.of(
+                "message", passwordResetService.requestPasswordReset(request.getEmail())
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, String>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+        String message = passwordResetService.resetPassword(
+                request.getEmail(), request.getOtp(), request.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", message));
     }
 }

@@ -1,0 +1,174 @@
+x-backend-build: &backend-build
+  context: .
+  dockerfile: Dockerfile.backend
+
+x-backend-environment: &backend-environment
+  AGRI_DB_URL: jdbc:postgresql://postgres:5432/smart_agriculture
+  AGRI_DB_USERNAME: ${AGRI_DB_USERNAME:?Set AGRI_DB_USERNAME in .env}
+  AGRI_DB_PASSWORD: ${AGRI_DB_PASSWORD:?Set AGRI_DB_PASSWORD in .env}
+  EUREKA_URL: http://eureka-server:8761/eureka/
+
+x-backend-dependencies: &backend-dependencies
+  postgres:
+    condition: service_healthy
+  eureka-server:
+    condition: service_started
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: smart_agriculture
+      POSTGRES_USER: ${AGRI_DB_USERNAME:?Set AGRI_DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${AGRI_DB_PASSWORD:?Set AGRI_DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+    restart: unless-stopped
+
+  eureka-server:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: eureka-server
+    ports:
+      - "127.0.0.1:${EUREKA_HOST_PORT:-8762}:8761"
+    restart: unless-stopped
+
+  authentication-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: authentication-service
+    environment:
+      <<: *backend-environment
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-no-reply@smart-agriculture.local}
+      PASSWORD_RESET_OTP_MINUTES: ${PASSWORD_RESET_OTP_MINUTES:-10}
+    depends_on:
+      <<: *backend-dependencies
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  farm-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: farm-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  sensor-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: sensor-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  weather-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: weather-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  crop-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: crop-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  irrigation-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: irrigation-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  analytics-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: analytics-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  telemetry-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: telemetry-service
+    environment: *backend-environment
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  groundwater-service:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: groundwater-service
+    environment:
+      <<: *backend-environment
+      GROUNDWATER_RESOURCE_ID: ${GROUNDWATER_RESOURCE_ID:-b57798f7-9a87-423f-9b99-c7d15eacc902}
+    depends_on: *backend-dependencies
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      <<: *backend-build
+      args:
+        MODULE: api-gateway
+    environment:
+      <<: *backend-environment
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_ORIGIN: http://localhost:${FRONTEND_HOST_PORT:-5174}
+    command:
+      - "--spring.cloud.gateway.globalcors.cors-configurations.[/**].allowed-origins=http://localhost:${FRONTEND_HOST_PORT:-5174}"
+    depends_on:
+      <<: *backend-dependencies
+      authentication-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8180}:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:${GATEWAY_HOST_PORT:-8180}
+    depends_on:
+      - api-gateway
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-5174}:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

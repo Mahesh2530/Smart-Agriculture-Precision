@@ -16,7 +16,7 @@ export default function MonitoringPage() {
   const [readingForm, setReadingForm] = useState({ sensorId: '', value: '28', unit: '%' });
   const [cropForm, setCropForm] = useState({ cropName: '', cropType: '', growthStage: 'Vegetative', requiredSoilMoisture: '45', optimalTemperature: '26' });
   const [weatherForm, setWeatherForm] = useState({ temperature: '29', humidity: '62', rainfall: '1.5', windSpeed: '8', weatherCondition: 'Partly Cloudy' });
-  const [telemetryForm, setTelemetryForm] = useState({ fieldId: '1', sensorId: 'T-01', soilMoisture: '32', temperature: '28', humidity: '60', waterLevel: '14' });
+  const [telemetryForm, setTelemetryForm] = useState({ fieldId: '', sensorId: 'T-01', soilMoisture: '32', temperature: '28', humidity: '60', waterLevel: '14' });
 
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -39,28 +39,35 @@ export default function MonitoringPage() {
     setError('');
     setBusy(true);
     try {
-      const allSensors = await request('/api/sensors').catch(() => []);
+      const allSensors = await request('/api/sensors');
       const sensorList = Array.isArray(allSensors) ? allSensors : [];
       setSensors(sensorList);
       if (targetFarmId) {
         const farmSensors = sensorList.filter(s => String(s.farmId) === String(targetFarmId));
-        if (farmSensors.length > 0 && !readingForm.sensorId) {
-          setReadingForm(prev => ({ ...prev, sensorId: String(farmSensors[0].id) }));
+        if (!farmSensors.some(sensor => String(sensor.id) === readingForm.sensorId)) {
+          setReadingForm(prev => ({ ...prev, sensorId: farmSensors.length ? String(farmSensors[0].id) : '' }));
         }
         const [rData, cData, wData, iData] = await Promise.all([
-          request(`/api/sensors/farm/${targetFarmId}/latest`).catch(() => []),
-          request(`/api/crops/farm/${targetFarmId}`).catch(() => []),
-          request(`/api/weather/farm/${targetFarmId}`).catch(() => []),
-          request(`/api/irrigation/farm/${targetFarmId}`).catch(() => []),
+          request(`/api/sensors/farm/${targetFarmId}/latest`),
+          request(`/api/crops/farm/${targetFarmId}`),
+          request(`/api/weather/farm/${targetFarmId}`),
+          request(`/api/irrigation/farm/${targetFarmId}`),
         ]);
         setReadings(Array.isArray(rData) ? rData : []);
         setCrops(Array.isArray(cData) ? cData : []);
         setWeather(Array.isArray(wData) ? wData : []);
         setIrrigation(Array.isArray(iData) ? iData : []);
+      } else {
+        setReadings([]);
+        setCrops([]);
+        setWeather([]);
+        setIrrigation([]);
       }
       if (targetFieldId) {
-        const tData = await request(`/api/telemetry/field/${targetFieldId}`).catch(() => []);
+        const tData = await request(`/api/telemetry/field/${targetFieldId}`);
         setTelemetry(Array.isArray(tData) ? tData : []);
+      } else {
+        setTelemetry([]);
       }
     } catch (err) {
       setError(err.message);

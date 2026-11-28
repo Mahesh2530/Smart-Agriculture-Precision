@@ -17,9 +17,9 @@ export default function OverviewPage({ username, role, admin, onNavigate }) {
     setError('');
     try {
       const [farmsData, sensorsData, cropsData] = await Promise.all([
-        request('/api/farms').catch(() => []),
-        request('/api/sensors').catch(() => []),
-        request('/api/crops').catch(() => []),
+        request('/api/farms'),
+        request('/api/sensors'),
+        request('/api/crops'),
       ]);
       const farmList = Array.isArray(farmsData) ? farmsData : [];
       setFarms(farmList);

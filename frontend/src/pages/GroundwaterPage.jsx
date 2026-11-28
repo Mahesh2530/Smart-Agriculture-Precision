@@ -26,6 +26,13 @@ export default function GroundwaterPage() {
   }
 
   const records = groundwater?.result?.records || [];
+  const firstRecord = records[0];
+  const matchingColumns = firstRecord
+    ? Object.keys(firstRecord).filter(key => /^(station|state|district|tehsil|block|data acquisition time)$|groundwater level|water level/i.test(key))
+    : [];
+  const columns = matchingColumns.length
+    ? matchingColumns
+    : firstRecord ? Object.keys(firstRecord).slice(0, 6) : [];
 
   return (
     <section className="panel">
@@ -35,7 +42,14 @@ export default function GroundwaterPage() {
           <h2>Groundwater explorer</h2>
           <p className="muted">Search official monitoring records by state and district.</p>
         </div>
-        <span className="source-tag">NWIC DATA SOURCE</span>
+        <a
+          className="source-tag"
+          href="https://nwdp.nwic.gov.in/dataset/ae3911ad-4c52-4b00-a882-980c7cf17f59"
+          target="_blank"
+          rel="noreferrer"
+        >
+          NWIC GROUNDWATER DATASET
+        </a>
       </div>
       <form className="filters" onSubmit={loadGroundwater}>
         <label>
@@ -61,11 +75,11 @@ export default function GroundwaterPage() {
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr>{Object.keys(records[0]).slice(0, 6).map(k => <th key={k}>{k}</th>)}</tr>
+                  <tr>{columns.map(k => <th key={k}>{k}</th>)}</tr>
                 </thead>
                 <tbody>
                   {records.slice(0, 20).map((row, i) => (
-                    <tr key={i}>{Object.keys(records[0]).slice(0, 6).map(k => <td key={k}>{String(row[k] ?? '—')}</td>)}</tr>
+                    <tr key={i}>{columns.map(k => <td key={k}>{String(row[k] ?? '—')}</td>)}</tr>
                   ))}
                 </tbody>
               </table>

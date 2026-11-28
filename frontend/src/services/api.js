@@ -1,4 +1,5 @@
-const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+const API = configuredApiBaseUrl || (import.meta.env.DEV ? 'http://localhost:8000' : '');
 export function getToken() { return sessionStorage.getItem('agri_token'); }
 export function setSession(token, role, username) {
   sessionStorage.setItem('agri_token', token);
@@ -7,6 +8,9 @@ export function setSession(token, role, username) {
 }
 export function clearSession() { sessionStorage.clear(); }
 export async function request(path, options = {}) {
+  if (!API) {
+    throw new Error('The backend is not connected to this preview. Deploy the API Gateway and set VITE_API_BASE_URL in Netlify.');
+  }
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;

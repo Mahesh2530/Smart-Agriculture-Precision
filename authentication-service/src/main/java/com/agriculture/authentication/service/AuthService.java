@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Locale;
+
 @Service
 public class AuthService {
 
@@ -37,7 +39,7 @@ public class AuthService {
         }
 
         if (userRepository.existsByEmail(
-                request.getEmail().trim().toLowerCase())) {
+                request.getEmail().trim().toLowerCase(Locale.ROOT))) {
 
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
@@ -52,7 +54,7 @@ public class AuthService {
                 )
         );
 
-        user.setEmail(request.getEmail().trim().toLowerCase());
+        user.setEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
         user.setRole("FARMER");
 
         userRepository.save(user);
@@ -62,22 +64,34 @@ public class AuthService {
 
     public String login(LoginRequest request) {
 
-        User user = userRepository
-                .findByUsername(request.getUsername().trim())
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                                "Invalid username or password"));
+        boolean hasUsername = request.getUsername() != null
+                && !request.getUsername().isBlank();
+        boolean hasEmail = request.getEmail() != null
+                && !request.getEmail().isBlank();
+        if (hasUsername == hasEmail) {
+            throw invalidCredentials();
+        }
+
+        User user = (hasUsername
+                ? userRepository.findByUsername(request.getUsername().trim())
+                : userRepository.findByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT)))
+                .orElseThrow(this::invalidCredentials);
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
 
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw invalidCredentials();
         }
 
         return jwtService.generateToken(
                 user.getUsername(),
                 user.getRole()
         );
+    }
+
+    private ResponseStatusException invalidCredentials() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                "Invalid username or password");
     }
 }
